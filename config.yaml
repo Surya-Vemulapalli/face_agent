@@ -1,0 +1,76 @@
+# Facebook Marketplace Agent Configuration
+
+# LLM Provider: "openai" or "anthropic"
+llm_provider: "openai"
+llm_model: "gpt-4"
+
+# Search Configuration
+search_config:
+  # How far back to search (in hours)
+  time_window_hours: 24
+  # Maximum distance from home (in miles)
+  max_distance_miles: 50
+  # Maximum number of items to retrieve per category
+  max_items_per_category: 20
+
+# Categories to search and their specific parameters
+categories:
+  - name: "vehicles"
+    enabled: true
+    facebook_category_id: "vehicles"
+    filters:
+      min_price: 5000
+      max_price: 30000
+      min_year: 2015
+      max_mileage: 80000
+    # Category-specific parameters for LLM evaluation
+    evaluation_params:
+      - "mileage"
+      - "year"
+      - "condition"
+      - "service_history"
+
+  - name: "rental_properties"
+    enabled: true
+    facebook_category_id: "property_rentals"
+    filters:
+      min_price: 1000
+      max_price: 3000
+      min_bedrooms: 2
+      min_square_feet: 800
+    evaluation_params:
+      - "square_feet"
+      - "bedrooms"
+      - "bathrooms"
+      - "amenities"
+      - "lease_terms"
+
+  - name: "electronics"
+    enabled: false
+    facebook_category_id: "electronics"
+    filters:
+      min_price: 100
+      max_price: 2000
+    evaluation_params:
+      - "brand"
+      - "condition"
+      - "warranty"
+      - "age"
+
+# Recommendation Criteria Weights (total should be 1.0)
+recommendation_weights:
+  price_score: 0.30        # How good is the price compared to market value
+  quality_score: 0.25      # Condition and quality indicators
+  distance_score: 0.20     # Proximity to home location
+  seller_reliability: 0.25 # Seller reputation and profile indicators
+
+# Minimum recommendation score (0-10) to include in results
+min_recommendation_score: 6.0
+
+# Output Configuration
+output:
+  # Save recommendations to file
+  save_to_file: true
+  output_path: "./recommendations"
+  # Send notifications (future feature)
+  enable_notifications: false
