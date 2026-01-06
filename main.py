@@ -119,12 +119,20 @@ def main():
             print("\nGet a key at: https://makersuite.google.com/app/apikey")
             sys.exit(1)
 
+    # Check for optional TuGo Travel Advisory API key
+    has_tugo_key = bool(os.getenv("TUGO_API_KEY"))
+    if has_tugo_key:
+        print("🌍 Travel advisory enabled (TuGo API)")
+    else:
+        print("ℹ️  Travel advisory disabled (no TUGO_API_KEY found - optional feature)")
+
     # Initialize agent
     try:
         agent = WeatherAgent(
             llm_provider=args.llm,
             llm_model=args.model,
-            units=args.units
+            units=args.units,
+            enable_travel_advisory=has_tugo_key
         )
     except Exception as e:
         print(f"❌ Error initializing agent: {e}")

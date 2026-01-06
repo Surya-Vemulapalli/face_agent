@@ -15,12 +15,21 @@ An AI-powered weather analysis agent that provides intelligent weather forecasts
 - **LLM Integration**: Google Gemini, Anthropic Claude, or OpenAI GPT
 - **Intelligent Recommendations**: AI-generated clothing, travel, and safety advice
 - **Context-Aware**: Analyzes patterns and provides actionable insights
+- **Comprehensive Reports**: Combined weather and travel advisory analysis
 
-### Multi-Location Support ⭐ NEW
+### Travel Advisory Integration ⭐ NEW
+- **Safety Information**: Get travel advisories for 225+ countries via TuGo API
+- **Advisory Levels**: See safety warnings and travel risk levels
+- **Entry Requirements**: Visa, passport, and documentation information
+- **Health Recommendations**: Vaccination requirements and health advisories
+- **Rate Limited**: Automatic 0.5s delays between API calls
+- **Optional Feature**: Works with or without TuGo API key
+
+### Multi-Location Support
 - **Travel Itineraries**: Analyze weather for multiple destinations with dates
-- **Rate Limiting**: Automatic 1.5s delays for geocoding, 1.25s for weather API
+- **Rate Limiting**: Automatic 1.5s delays for geocoding, 1.25s for weather, 0.5s for advisories
 - **Single LLM Call**: Optimized to analyze all locations in one request (cost-effective)
-- **Comprehensive Output**: Date, location, weather details, and consolidated recommendations
+- **Comprehensive Output**: Date, location, weather details, travel advisories, and consolidated recommendations
 
 ### Location Features
 - **Geocoding**: Convert location names to coordinates using OpenStreetMap
@@ -85,6 +94,16 @@ HOME_LONGITUDE=-122.4194
 2. Create an API key
 3. Add to `.env`: `OPENAI_API_KEY=your_key_here`
 
+### TuGo Travel Advisory API Key (Optional - for Travel Advisories)
+
+**TuGo Travel Advisory** (Free):
+1. Go to [TuGo Developer Portal](https://developer.tugo.com/)
+2. Sign up for a free account
+3. Register an application to get your API key
+4. Add to `.env`: `TUGO_API_KEY=your_key_here`
+
+**Note**: Travel advisory is optional. The agent works without it but won't include safety/entry requirement information.
+
 ## Usage
 
 ### Single Location Analysis (AI-Powered)
@@ -125,6 +144,9 @@ python test_multi_location.py
 
 # Test basic weather API
 python test_weather_api.py
+
+# Test travel advisory API (optional - requires TUGO_API_KEY)
+python test_travel_advisory.py
 ```
 
 ## Command-Line Options
@@ -263,6 +285,7 @@ forecast:
 ├── main.py                       # Entry point
 ├── test_weather_api.py           # Weather API test
 ├── test_multi_location.py        # Multi-location test suite
+├── test_travel_advisory.py       # Travel advisory API test
 ├── config.yaml                   # Configuration file
 ├── requirements.txt              # Python dependencies
 ├── .env.example                  # Environment variables template
@@ -274,7 +297,8 @@ forecast:
     ├── __init__.py
     ├── weather_client.py         # OpenWeather API client (with rate limiting)
     ├── weather_agent.py          # LLM-powered weather agent
-    └── geocoding.py              # OpenStreetMap geocoding (with rate limiting)
+    ├── geocoding.py              # OpenStreetMap geocoding (with rate limiting)
+    └── travel_advisory.py        # TuGo Travel Advisory API client (with rate limiting)
 ```
 
 ## Documentation
@@ -299,11 +323,19 @@ forecast:
 - `reverse_geocode()` - Convert coordinates to location name
 - Rate limiting: 1.5s between API calls
 
+### Travel Advisory Client (`src/travel_advisory.py`)
+- `get_advisory()` - Get travel advisory for a location
+- `get_advisory_batch()` - Batch advisory retrieval with rate limiting
+- `format_advisory_summary()` - Format advisory data for display
+- Rate limiting: 0.5s between API calls
+- Supports 225+ countries via TuGo API
+
 ### Weather Agent (`src/weather_agent.py`)
 - `analyze_weather()` - Single location AI analysis
-- `analyze_weather_by_location()` - Single location by name
-- `analyze_weather_itinerary()` - Multi-location analysis
+- `analyze_weather_by_location()` - Single location by name (with advisory)
+- `analyze_weather_itinerary()` - Multi-location analysis (with advisories)
 - Supports Google Gemini, Anthropic Claude, OpenAI GPT
+- Integrates weather + travel advisory data for comprehensive analysis
 
 ## Troubleshooting
 
