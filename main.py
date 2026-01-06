@@ -1,47 +1,56 @@
-"""Main entry point for the Facebook Marketplace Agent."""
+"""Main entry point for the Weather Agent."""
 
 import argparse
+import os
 import sys
-from pathlib import Path
 from dotenv import load_dotenv
 
-from src.config import AgentConfig
-from src.agent_graph import MarketplaceAgent
-from src.utils import setup_logging, save_recommendations, print_recommendations_summary
+from src.weather_agent import WeatherAgent
 
 
 def main():
-    """Run the Facebook Marketplace Agent."""
+    """Run the Weather Agent with LLM-powered analysis."""
     parser = argparse.ArgumentParser(
-        description="Facebook Marketplace Agent - Find and recommend items based on your preferences"
+        description="Weather Agent - AI-powered weather analysis with recommendations"
     )
     parser.add_argument(
-        "--config",
+        "--lat",
+        type=float,
+        help="Latitude for weather lookup (overrides HOME_LATITUDE from .env)"
+    )
+    parser.add_argument(
+        "--lon",
+        type=float,
+        help="Longitude for weather lookup (overrides HOME_LONGITUDE from .env)"
+    )
+    parser.add_argument(
+        "--location",
         type=str,
-        default="config.yaml",
-        help="Path to configuration file (default: config.yaml)"
+        help="Location name (e.g., 'San Francisco, CA', 'Tokyo', 'Paris, France'). Will be geocoded to coordinates."
     )
     parser.add_argument(
-        "--category",
+        "--itinerary",
         type=str,
-        help="Specific category to search (overrides config)"
+        help="Multiple date-location pairs in format: 'date1:location1,date2:location2' (e.g., '2024-01-15:Tokyo,2024-01-20:Paris,2024-01-25:New York')"
     )
     parser.add_argument(
-        "--log-level",
+        "--units",
         type=str,
-        default="INFO",
-        choices=["DEBUG", "INFO", "WARNING", "ERROR"],
-        help="Logging level (default: INFO)"
+        choices=["standard", "metric", "imperial"],
+        default="metric",
+        help="Unit system: standard (Kelvin), metric (Celsius), imperial (Fahrenheit) (default: metric)"
     )
     parser.add_argument(
-        "--log-file",
+        "--llm",
         type=str,
-        help="Optional log file path"
+        choices=["openai", "anthropic", "google"],
+        default="google",
+        help="LLM provider to use for analysis (default: google)"
     )
     parser.add_argument(
-        "--no-save",
-        action="store_true",
-        help="Don't save recommendations to file"
+        "--model",
+        type=str,
+        help="Specific model to use (e.g., 'gpt-4', 'claude-3-5-sonnet-20241022')"
     )
 
     args = parser.parse_args()
@@ -49,101 +58,125 @@ def main():
     # Load environment variables
     load_dotenv()
 
-    # Setup logging
-    setup_logging(args.log_level, args.log_file)
+    # Parse itinerary if provided
+    itinerary = None
+    if args.itinerary:
+        try:
+            itinerary = []
+            pairs = args.itinerary.split(',')
+            for pair in pairs:
+                date_str, location = pair.strip().split(':')
+                itinerary.append((date_str.strip(), location.strip()))
+        except Exception as e:
+            print(f"❌ Error parsing itinerary: {e}")
+            print("Format should be: 'date1:location1,date2:location2'")
+            print("Example: '2024-01-15:Tokyo,2024-01-20:Paris'")
+            sys.exit(1)
 
-    # Load configuration
-    try:
-        config = AgentConfig.from_yaml(args.config)
-    except FileNotFoundError:
-        print(f"Error: Configuration file not found: {args.config}")
-        print("Please create a config.yaml file or specify a different path with --config")
-        sys.exit(1)
-    except Exception as e:
-        print(f"Error loading configuration: {e}")
-        sys.exit(1)
-
-    # Determine which categories to search
-    if args.category:
-        # Search specific category
-        categories_to_search = [args.category]
-    else:
-        # Search all enabled categories
-        categories_to_search = [cat.name for cat in config.get_enabled_categories()]
-
-    if not categories_to_search:
-        print("No categories enabled in configuration. Please enable at least one category.")
-        sys.exit(1)
+    # Get location (for single location mode)
+    latitude = args.lat if args.lat is not None else float(os.getenv("HOME_LATITUDE", 37.7749))
+    longitude = args.lon if args.lon is not None else float(os.getenv("HOME_LONGITUDE", -122.4194))
+    location_name = args.location
 
     print(f"\n{'='*80}")
-    print("Facebook Marketplace Agent")
+    print("🌤️  Weather Agent - AI-Powered Weather Analysis")
     print(f"{'='*80}")
-    print(f"Searching categories: {', '.join(categories_to_search)}")
-    print(f"LLM: {config.llm_provider} ({config.llm_model})")
-    print(f"Time window: Last {config.search_config.time_window_hours} hours")
-    print(f"Max distance: {config.search_config.max_distance_miles} miles")
+    if itinerary:
+        print(f"Mode: Multi-location itinerary ({len(itinerary)} locations)")
+    else:
+        print(f"Location: {location_name or f'({latitude}, {longitude})'}")
+    print(f"Units: {args.units}")
+    print(f"LLM: {args.llm}")
     print(f"{'='*80}\n")
+
+    # Check for required API keys
+    weather_key = os.getenv("OPENWEATHER_API_KEY")
+    if not weather_key:
+        print("❌ Error: OPENWEATHER_API_KEY not found in .env file")
+        print("\nPlease add your OpenWeather API key to .env:")
+        print("  OPENWEATHER_API_KEY=your_key_here")
+        sys.exit(1)
+
+    if args.llm == "openai":
+        if not os.getenv("OPENAI_API_KEY"):
+            print("❌ Error: OPENAI_API_KEY not found in .env file")
+            print("\nPlease add your OpenAI API key to .env:")
+            print("  OPENAI_API_KEY=your_key_here")
+            print("\nGet a key at: https://platform.openai.com/api-keys")
+            sys.exit(1)
+    elif args.llm == "anthropic":
+        if not os.getenv("ANTHROPIC_API_KEY"):
+            print("❌ Error: ANTHROPIC_API_KEY not found in .env file")
+            print("\nPlease add your Anthropic API key to .env:")
+            print("  ANTHROPIC_API_KEY=your_key_here")
+            print("\nGet a key at: https://console.anthropic.com/")
+            sys.exit(1)
+    elif args.llm == "google":
+        if not os.getenv("GOOGLE_API_KEY"):
+            print("❌ Error: GOOGLE_API_KEY not found in .env file")
+            print("\nPlease add your Google API key to .env:")
+            print("  GOOGLE_API_KEY=your_key_here")
+            print("\nGet a key at: https://makersuite.google.com/app/apikey")
+            sys.exit(1)
 
     # Initialize agent
     try:
-        agent = MarketplaceAgent(config)
+        agent = WeatherAgent(
+            llm_provider=args.llm,
+            llm_model=args.model,
+            units=args.units
+        )
     except Exception as e:
-        print(f"Error initializing agent: {e}")
+        print(f"❌ Error initializing agent: {e}")
         print("\nPlease check:")
         print("  1. Your .env file contains valid API keys")
-        print("  2. FACEBOOK_ACCESS_TOKEN is set")
-        print(f"  3. {config.llm_provider.upper()}_API_KEY is set")
+        print("  2. All required packages are installed (run: pip install -r requirements.txt)")
         sys.exit(1)
 
-    # Run agent for each category
-    all_recommendations = []
-    for category in categories_to_search:
-        print(f"\n{'='*80}")
-        print(f"Searching category: {category}")
-        print(f"{'='*80}\n")
+    # Get weather analysis
+    try:
+        # Multi-location itinerary mode
+        if itinerary:
+            print("📍 Processing itinerary...")
+            print(f"   Geocoding {len(itinerary)} locations (1.5s delay between each)...")
+            print(f"   Fetching weather data (1.25s delay between each)...")
+            print("🤖 Analyzing with AI...\n")
 
-        try:
-            recommendations = agent.run(category)
-            all_recommendations.extend(recommendations)
+            analysis = agent.analyze_weather_itinerary(itinerary)
+        # Single location name
+        elif location_name:
+            print(f"📍 Geocoding location: {location_name}...")
+            print("🔍 Fetching weather data...")
+            print("🤖 Analyzing with AI...\n")
 
-            print(f"\nFound {len(recommendations)} recommendations for {category}")
+            analysis = agent.analyze_weather_by_location(location_name)
+        # Single coordinates
+        else:
+            print("🔍 Fetching weather data...")
+            print("🤖 Analyzing with AI...\n")
 
-            # Save recommendations if enabled
-            if not args.no_save and config.output.save_to_file:
-                if recommendations:
-                    filepath = save_recommendations(
-                        recommendations,
-                        category,
-                        config.output.output_path
-                    )
-                    print(f"Saved recommendations to: {filepath}")
+            analysis = agent.analyze_weather(
+                latitude=latitude,
+                longitude=longitude,
+                location_name=None
+            )
 
-        except Exception as e:
-            print(f"Error processing category {category}: {e}")
-            import traceback
-            traceback.print_exc()
+        print(analysis)
 
-    # Print summary
+    except Exception as e:
+        print(f"\n❌ Error: {e}")
+        import traceback
+        traceback.print_exc()
+        print("\nPlease check:")
+        print("  1. Your OpenWeather API key is valid")
+        print("  2. You have an active subscription for One Call API 3.0")
+        print("  3. Your coordinates are valid")
+        print("  4. Your LLM API key is valid")
+        sys.exit(1)
+
     print(f"\n{'='*80}")
-    print("FINAL SUMMARY")
-    print(f"{'='*80}")
-    print(f"Total categories searched: {len(categories_to_search)}")
-    print(f"Total recommendations: {len(all_recommendations)}")
+    print("✅ Analysis complete!")
     print(f"{'='*80}\n")
-
-    # Print detailed recommendations
-    if all_recommendations:
-        print_recommendations_summary(all_recommendations)
-    else:
-        print("\nNo items found matching your criteria.")
-        print("\nTry:")
-        print("  - Expanding your search radius")
-        print("  - Adjusting price filters")
-        print("  - Increasing the time window")
-
-    print("\n" + "="*80)
-    print("Agent run completed!")
-    print("="*80 + "\n")
 
 
 if __name__ == "__main__":

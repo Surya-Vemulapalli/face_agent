@@ -6,7 +6,7 @@ from dotenv import load_dotenv
 import os
 
 print("="*80)
-print("Facebook Marketplace Agent - Setup Verification")
+print("Weather Agent - Setup Verification")
 print("="*80)
 
 # Test 1: Check Python version
@@ -20,13 +20,8 @@ else:
 # Test 2: Check dependencies
 print("\n[2] Checking dependencies...")
 required_packages = [
-    'langgraph',
-    'langchain',
-    'langchain_openai',
-    'langchain_anthropic',
     'pydantic',
     'yaml',
-    'geopy',
     'tenacity',
     'requests',
     'dotenv'
@@ -53,60 +48,37 @@ if env_path.exists():
     load_dotenv()
 
     # Check for required variables
-    fb_token = os.getenv("FACEBOOK_ACCESS_TOKEN")
-    openai_key = os.getenv("OPENAI_API_KEY")
-    anthropic_key = os.getenv("ANTHROPIC_API_KEY")
+    weather_key = os.getenv("OPENWEATHER_API_KEY")
     home_lat = os.getenv("HOME_LATITUDE")
     home_lon = os.getenv("HOME_LONGITUDE")
 
-    if fb_token:
-        print(f"   ✓ FACEBOOK_ACCESS_TOKEN set ({len(fb_token)} chars)")
+    if weather_key:
+        print(f"   ✓ OPENWEATHER_API_KEY set ({len(weather_key)} chars)")
     else:
-        print("   ✗ FACEBOOK_ACCESS_TOKEN not set")
-
-    if openai_key or anthropic_key:
-        if openai_key:
-            print(f"   ✓ OPENAI_API_KEY set ({len(openai_key)} chars)")
-        if anthropic_key:
-            print(f"   ✓ ANTHROPIC_API_KEY set ({len(anthropic_key)} chars)")
-    else:
-        print("   ✗ No LLM API key set (need OPENAI_API_KEY or ANTHROPIC_API_KEY)")
+        print("   ✗ OPENWEATHER_API_KEY not set")
 
     if home_lat and home_lon:
         print(f"   ✓ Home location set ({home_lat}, {home_lon})")
     else:
-        print("   ✗ HOME_LATITUDE or HOME_LONGITUDE not set")
+        print("   ⚠ HOME_LATITUDE or HOME_LONGITUDE not set (will use defaults)")
 else:
     print("   ✗ .env file not found")
-    print("   Copy .env.example to .env and add your API keys")
+    print("   Copy .env.example to .env and add your API key")
 
 # Test 4: Check config file
 print("\n[4] Checking configuration file...")
 config_path = Path("config.yaml")
 if config_path.exists():
     print("   ✓ config.yaml exists")
-
-    try:
-        from src.config import AgentConfig
-        config = AgentConfig.from_yaml("config.yaml")
-        print(f"   ✓ Configuration is valid")
-        print(f"   ✓ LLM Provider: {config.llm_provider}")
-        print(f"   ✓ Enabled categories: {len(config.get_enabled_categories())}")
-    except Exception as e:
-        print(f"   ✗ Configuration error: {e}")
 else:
-    print("   ✗ config.yaml not found")
+    print("   ⚠ config.yaml not found (optional)")
 
 # Test 5: Check project structure
 print("\n[5] Checking project structure...")
 required_files = [
     "main.py",
     "src/__init__.py",
-    "src/config.py",
-    "src/models.py",
-    "src/facebook_client.py",
-    "src/agent_graph.py",
-    "src/utils.py"
+    "src/weather_client.py"
 ]
 
 all_exist = True
@@ -125,11 +97,12 @@ print("\n" + "="*80)
 print("SETUP VERIFICATION COMPLETE")
 print("="*80)
 
-if not missing_packages and env_path.exists() and config_path.exists() and all_exist:
+if not missing_packages and env_path.exists() and all_exist:
     print("\n✓ All checks passed! You're ready to run the agent.")
-    print("\nRun: python main.py")
+    print("\nRun: python main.py --forecast current")
+    print("Test: python test_weather_api.py")
 else:
     print("\n✗ Some checks failed. Please fix the issues above.")
-    print("\nRefer to QUICKSTART.md for setup instructions.")
+    print("\nRefer to README.md for setup instructions.")
 
 print("\n" + "="*80 + "\n")

@@ -1,37 +1,35 @@
-# Facebook Marketplace Agent
+# Weather Agent
 
-An intelligent agentic AI system built with LangGraph that automatically searches Facebook Marketplace, retrieves items of interest, and provides LLM-powered recommendations based on price, quality, distance, and seller reliability.
+An AI-powered weather analysis agent that provides intelligent weather forecasts and travel recommendations using OpenWeather One Call API 3.0, OpenStreetMap geocoding, and LLM analysis.
 
 ## Features
 
-- **Agentic Workflow**: Built using LangGraph for multi-step autonomous processing
-- **Multi-Category Support**: Search vehicles, rental properties, electronics, and more
-- **Smart Filtering**: Category-specific parameters (mileage for vehicles, square feet for rentals)
-- **LLM-Powered Recommendations**: Uses OpenAI or Anthropic models to evaluate items
-- **Configurable Scoring**: Weighted scoring system for price, quality, distance, and seller reliability
-- **Distance Calculation**: Automatically calculates distance from your home location
-- **Flexible Configuration**: YAML-based configuration for easy customization
+### Core Weather Features
+- **Current Weather**: Get real-time weather conditions
+- **Hourly Forecast**: Up to 48-hour forecasts
+- **Daily Forecast**: Up to 8-day forecasts
+- **Weather Alerts**: National weather warnings and alerts
+- **Flexible Units**: Support for metric (°C), imperial (°F), or standard (K) units
 
-## Architecture
+### AI-Powered Analysis
+- **LLM Integration**: Google Gemini, Anthropic Claude, or OpenAI GPT
+- **Intelligent Recommendations**: AI-generated clothing, travel, and safety advice
+- **Context-Aware**: Analyzes patterns and provides actionable insights
 
-The agent uses a LangGraph workflow with the following nodes:
+### Multi-Location Support ⭐ NEW
+- **Travel Itineraries**: Analyze weather for multiple destinations with dates
+- **Rate Limiting**: Automatic 1.5s delays for geocoding, 1.25s for weather API
+- **Single LLM Call**: Optimized to analyze all locations in one request (cost-effective)
+- **Comprehensive Output**: Date, location, weather details, and consolidated recommendations
 
-1. **fetch_items**: Retrieves items from Facebook Marketplace Graph API
-2. **parse_items**: Structures raw API data into typed models
-3. **filter_items**: Applies filters and calculates distances
-4. **evaluate_items**: Uses LLM to score and evaluate each item
-5. **rank_recommendations**: Sorts and filters final recommendations
+### Location Features
+- **Geocoding**: Convert location names to coordinates using OpenStreetMap
+- **Multiple Formats**: City names, coordinates, or full addresses
+- **Global Coverage**: Works for any location worldwide
 
-```
-┌─────────────┐     ┌─────────────┐     ┌──────────────┐
-│ Fetch Items │ --> │ Parse Items │ --> │ Filter Items │
-└─────────────┘     └─────────────┘     └──────────────┘
-                                               │
-                                               v
-┌─────────────────┐     ┌──────────────────┐
-│ Rank & Filter   │ <-- │ Evaluate w/ LLM  │
-└─────────────────┘     └──────────────────┘
-```
+### Reliability
+- **Error Handling**: Built-in retry logic and comprehensive error handling
+- **Graceful Degradation**: Continues processing even if some locations fail
 
 ## Installation
 
@@ -53,223 +51,325 @@ pip install -r requirements.txt
 cp .env.example .env
 ```
 
-Edit `.env` and add your API keys:
-- `FACEBOOK_ACCESS_TOKEN`: Your Facebook Graph API access token
-- `OPENAI_API_KEY` or `ANTHROPIC_API_KEY`: LLM provider API key
-- `HOME_LATITUDE` and `HOME_LONGITUDE`: Your home coordinates for distance calculation
-
-## Configuration
-
-The agent is configured via `config.yaml`. Key sections:
-
-### LLM Configuration
-```yaml
-llm_provider: "openai"  # or "anthropic"
-llm_model: "gpt-4"      # or "claude-3-opus-20240229"
+Edit `.env` and add your API key:
+```
+OPENWEATHER_API_KEY=your_api_key_here
+HOME_LATITUDE=37.7749
+HOME_LONGITUDE=-122.4194
 ```
 
-### Search Configuration
-```yaml
-search_config:
-  time_window_hours: 24        # Search items from last 24 hours
-  max_distance_miles: 50       # Maximum distance from home
-  max_items_per_category: 20   # Limit items per search
-```
+## Getting API Keys
 
-### Categories
-Each category can have specific filters and evaluation parameters:
+### OpenWeather API Key (Required)
+1. Go to [OpenWeather API](https://openweathermap.org/api)
+2. Sign up for an account
+3. Subscribe to the One Call API 3.0 (requires paid subscription)
+4. Copy your API key to the `.env` file
 
-```yaml
-categories:
-  - name: "vehicles"
-    enabled: true
-    facebook_category_id: "vehicles"
-    filters:
-      min_price: 5000
-      max_price: 30000
-      min_year: 2015
-      max_mileage: 80000
-    evaluation_params:
-      - "mileage"
-      - "year"
-      - "condition"
-```
+**Note**: The One Call API 3.0 is not available on the free tier. You need a paid subscription (~$0.001 per call).
 
-### Recommendation Weights
-Customize how items are scored:
+### LLM API Keys (Required for AI Analysis)
 
-```yaml
-recommendation_weights:
-  price_score: 0.30        # 30% weight on price value
-  quality_score: 0.25      # 25% weight on quality
-  distance_score: 0.20     # 20% weight on proximity
-  seller_reliability: 0.25 # 25% weight on seller
-```
+**Google Gemini** (Recommended - Cheapest):
+1. Go to [Google AI Studio](https://makersuite.google.com/app/apikey)
+2. Create an API key
+3. Add to `.env`: `GOOGLE_API_KEY=your_key_here`
+
+**Anthropic Claude** (Best Analysis):
+1. Go to [Anthropic Console](https://console.anthropic.com/)
+2. Create an API key
+3. Add to `.env`: `ANTHROPIC_API_KEY=your_key_here`
+
+**OpenAI GPT** (Optional):
+1. Go to [OpenAI Platform](https://platform.openai.com/api-keys)
+2. Create an API key
+3. Add to `.env`: `OPENAI_API_KEY=your_key_here`
 
 ## Usage
 
-### Run for all enabled categories:
+### Single Location Analysis (AI-Powered)
+
 ```bash
-python main.py
+# By location name (uses geocoding)
+python main.py --location "Tokyo, Japan"
+
+# By coordinates
+python main.py --lat 35.6762 --lon 139.6503
+
+# With specific LLM provider
+python main.py --location "Paris" --llm anthropic
+
+# With imperial units
+python main.py --location "New York" --units imperial
 ```
 
-### Run for a specific category:
+### Multi-Location Itinerary ⭐ NEW
+
 ```bash
-python main.py --category vehicles
+# Analyze weather for multiple dates and locations
+python main.py --itinerary "2026-01-15:Tokyo,2026-01-20:Paris,2026-01-25:New York"
+
+# With custom units and LLM
+python main.py --itinerary "2026-01-10:London,2026-01-15:Rome" --units metric --llm google
 ```
 
-### Customize configuration file:
+**Itinerary Format**: `date1:location1,date2:location2,date3:location3`
+- Date format: `YYYY-MM-DD`
+- Location: City name, or "City, Country"
+- Separator: Comma between entries, colon between date and location
+
+### Test the Setup
 ```bash
-python main.py --config custom_config.yaml
+# Test API connections and rate limiting
+python test_multi_location.py
+
+# Test basic weather API
+python test_weather_api.py
 ```
 
-### Enable debug logging:
-```bash
-python main.py --log-level DEBUG
-```
+## Command-Line Options
 
-### Save logs to file:
-```bash
-python main.py --log-file agent.log
-```
+| Option | Description | Default |
+|--------|-------------|---------|
+| `--location` | Location name (e.g., "Tokyo, Japan") | None |
+| `--itinerary` | Multiple date-location pairs (see format above) | None |
+| `--lat` | Latitude for single location | From .env |
+| `--lon` | Longitude for single location | From .env |
+| `--units` | Unit system: `standard`, `metric`, `imperial` | `metric` |
+| `--llm` | LLM provider: `google`, `anthropic`, `openai` | `google` |
+| `--model` | Specific model name | Provider default |
 
-### Don't save recommendations to file:
-```bash
-python main.py --no-save
-```
+## Example Output
 
-## Output
-
-The agent produces:
-
-1. **Console Output**: Formatted recommendations with scores and reasoning
-2. **JSON Files**: Saved to `./recommendations/` (configurable) with full details
-3. **Logs**: Detailed execution logs
-
-### Example Recommendation Output:
-
+### Single Location Analysis
 ```
 ================================================================================
-2019 Honda Civic - Low Mileage
+🌤️  Weather Agent - AI-Powered Weather Analysis
 ================================================================================
-Price: $18,500 USD
-Distance: 12.3 miles
-Posted: 2026-01-02 08:30
-Location: San Francisco, CA
-URL: https://facebook.com/marketplace/item/...
+Location: Tokyo, Japan
+Units: metric
+LLM: google
+================================================================================
 
-OVERALL SCORE: 8.2/10 ✓ RECOMMENDED
+📍 Geocoding location: Tokyo, Japan...
+🔍 Fetching weather data...
+🤖 Analyzing with AI...
 
-DETAILED SCORES:
-  - Price Value:      8.5/10
-  - Quality:          8.0/10
-  - Distance:         9.0/10
-  - Seller Reliability: 7.5/10
+## 📊 Temperature Summary
+Current temperature is 11.58°C (feels like 10.13°C). Over the next week,
+temperatures will range from 2.9°C to 13.3°C, with the coldest point on
+Thursday morning.
 
-REASONING:
-Excellent value for a 2019 Honda Civic with only 35,000 miles. Price is below
-market average for this year and mileage. Well-maintained based on description.
+## ⚠️ Inclement Weather & Alerts
+• Dryness Advisory active until Tuesday
+• Light rain expected Friday (41% chance)
+• Heavy rain Saturday (92% chance)
 
-PROS:
-  + Below market price by approximately $2,000
-  + Low mileage for year (35,000 miles)
-  + Single owner with complete service records
-  + Located nearby (12.3 miles)
+## 🛡️ Precautions & Recommendations
 
-CONS:
-  - Minor cosmetic wear on driver's seat
-  - Seller has limited response history
+Clothing:
+• Wear warm layers (coat, scarf, gloves)
+• Bring umbrella for Friday-Saturday
+
+Health:
+• Stay hydrated due to dry conditions
+• Use humidifier indoors
+
+## 📅 Week Outlook
+Cold and dry early week, rain arrives Friday. Weekend will be wet with
+temperatures dropping. Clear and dry conditions return next week.
+
+================================================================================
+✅ Analysis complete!
+================================================================================
 ```
 
-## Facebook Graph API Setup
+### Multi-Location Itinerary
+```
+================================================================================
+🌤️  Weather Agent - AI-Powered Weather Analysis
+================================================================================
+Mode: Multi-location itinerary (3 locations)
+Units: metric
+LLM: google
+================================================================================
 
-To use this agent, you need a Facebook Graph API access token:
+📍 Processing itinerary...
+   Geocoding 3 locations (1.5s delay between each)...
+   Fetching weather data (1.25s delay between each)...
+🤖 Analyzing with AI...
 
-1. Go to [Facebook Developers](https://developers.facebook.com/)
-2. Create an app or use an existing one
-3. Generate a user access token with `marketplace_api` permissions
-4. Add the token to your `.env` file
+## 📍 Weather by Destination
 
-**Note**: The Facebook Marketplace API has limited availability and may require special access. This implementation provides the framework, but you may need to adjust the API endpoints based on your access level.
+### 2026-01-15: Tokyo, Japan
+Temperature: 8-12°C, Clear and cold
+Recommendations: Warm jacket, comfortable for outdoor activities
 
-## Extending the Agent
+### 2026-01-20: Paris, France
+Temperature: 5-9°C, Overcast with possible drizzle
+Recommendations: Waterproof jacket, umbrella essential
 
-### Adding New Categories
+### 2026-01-25: New York, USA
+Temperature: -2-4°C, Cold with possible snow
+Recommendations: Heavy winter coat, boots, gloves
 
-1. Add category configuration in `config.yaml`:
+## 🌤️ Overall Trip Weather Assessment
+Your trip spans winter conditions across three continents. Tokyo offers
+the mildest weather, while New York will be the coldest with below-freezing
+temperatures. Rain is likely in Paris.
+
+## 🎒 Packing & Travel Recommendations
+
+Essential Items:
+• Layered clothing (temps range -2°C to 12°C)
+• Waterproof jacket and umbrella
+• Heavy winter coat for New York
+• Warm accessories (gloves, scarf, hat)
+
+Travel Considerations:
+• Allow extra time in Paris for rain delays
+• Monitor NYC weather for potential snow/flight delays
+
+================================================================================
+✅ Analysis complete!
+================================================================================
+```
+
+## Configuration
+
+You can customize default settings in `config.yaml`:
+
 ```yaml
-categories:
-  - name: "furniture"
-    enabled: true
-    facebook_category_id: "furniture"
-    filters:
-      min_price: 50
-      max_price: 1000
-    evaluation_params:
-      - "condition"
-      - "brand"
-      - "dimensions"
+# Default location
+location:
+  latitude: 37.7749
+  longitude: -122.4194
+
+# Default settings
+defaults:
+  units: "metric"
+  language: "en"
+
+# Forecast settings
+forecast:
+  default_days: 3
+  default_hours: 12
 ```
-
-2. Update `CategoryFilter` in `src/config.py` if needed for new filter types
-
-3. Update `_parse_single_item()` in `src/agent_graph.py` to extract category-specific attributes
-
-### Customizing LLM Evaluation
-
-Modify the `_evaluate_single_item()` method in `src/agent_graph.py` to:
-- Change the prompt structure
-- Add new scoring criteria
-- Adjust evaluation logic
-
-### Adding Notifications
-
-Implement notification handlers in a new module and hook them into the output configuration.
 
 ## Project Structure
 
 ```
 .
-├── main.py                 # Entry point
-├── config.yaml             # Configuration file
-├── requirements.txt        # Python dependencies
-├── .env.example           # Environment variables template
-├── src/
-│   ├── __init__.py
-│   ├── config.py          # Configuration models
-│   ├── models.py          # Data models
-│   ├── facebook_client.py # Facebook API client
-│   ├── agent_graph.py     # LangGraph workflow
-│   └── utils.py           # Utility functions
-└── recommendations/        # Output directory
+├── main.py                       # Entry point
+├── test_weather_api.py           # Weather API test
+├── test_multi_location.py        # Multi-location test suite
+├── config.yaml                   # Configuration file
+├── requirements.txt              # Python dependencies
+├── .env.example                  # Environment variables template
+├── README.md                     # This file
+├── MULTI_LOCATION_USAGE.md       # Detailed multi-location guide
+├── IMPLEMENTATION_SUMMARY.md     # Technical implementation details
+├── AGENT_WORKFLOW.md             # Agent workflow documentation
+└── src/
+    ├── __init__.py
+    ├── weather_client.py         # OpenWeather API client (with rate limiting)
+    ├── weather_agent.py          # LLM-powered weather agent
+    └── geocoding.py              # OpenStreetMap geocoding (with rate limiting)
 ```
+
+## Documentation
+
+- **[README.md](README.md)** - This file, main documentation
+- **[MULTI_LOCATION_USAGE.md](MULTI_LOCATION_USAGE.md)** - Comprehensive multi-location guide
+- **[IMPLEMENTATION_SUMMARY.md](IMPLEMENTATION_SUMMARY.md)** - Technical implementation details
+- **[AGENT_WORKFLOW.md](AGENT_WORKFLOW.md)** - Complete workflow and architecture
+
+## Key Components
+
+### Weather Client (`src/weather_client.py`)
+- `get_weather()` - Get all weather data with custom excludes
+- `get_current_weather()` - Get only current weather
+- `get_forecast()` - Get hourly or daily forecast
+- `get_weather_alerts()` - Get weather alerts only
+- Rate limiting: 1.25s between API calls
+
+### Geocoding Service (`src/geocoding.py`)
+- `geocode()` - Convert location name to coordinates
+- `geocode_batch()` - Batch geocoding with rate limiting
+- `reverse_geocode()` - Convert coordinates to location name
+- Rate limiting: 1.5s between API calls
+
+### Weather Agent (`src/weather_agent.py`)
+- `analyze_weather()` - Single location AI analysis
+- `analyze_weather_by_location()` - Single location by name
+- `analyze_weather_itinerary()` - Multi-location analysis
+- Supports Google Gemini, Anthropic Claude, OpenAI GPT
 
 ## Troubleshooting
 
-### "Facebook access token is required"
-- Ensure `FACEBOOK_ACCESS_TOKEN` is set in your `.env` file
-- Verify the token is valid and has correct permissions
+### API Key Issues
 
-### "Error initializing agent"
-- Check that your LLM API key is correctly set in `.env`
-- Verify you're using the correct provider name (`openai` or `anthropic`)
+**"OpenWeather API key is required"**
+- Ensure `OPENWEATHER_API_KEY` is set in your `.env` file
+- Verify the API key is valid
 
-### "No items found"
-- Try expanding your search radius
-- Adjust price filters in `config.yaml`
-- Increase `time_window_hours`
-- Check that the category is enabled
+**"Error fetching weather data: 401"**
+- Your API key is invalid or has expired
+- Get a new API key from OpenWeather
 
-### API Rate Limits
-The Facebook client includes automatic retry logic with exponential backoff. If you hit rate limits, the agent will wait and retry.
+**"Error fetching weather data: 403"**
+- You don't have access to the One Call API 3.0
+- Subscribe to the One Call API 3.0 on the OpenWeather website
 
-## Contributing
+**LLM API key missing**
+- Check that your LLM API key is set in `.env`
+- Use `--llm google` for Google Gemini (or `anthropic`, `openai`)
 
-This is a framework for building marketplace recommendation agents. Feel free to:
-- Add support for other marketplace platforms
-- Implement additional scoring algorithms
-- Enhance the LLM prompts
-- Add visualization features
+### Location Issues
+
+**"Could not geocode location"**
+- Check spelling of location name
+- Try adding country/state: "Paris, France" instead of "Paris"
+- Use major city names for better results
+
+**"Error fetching weather data: 400"**
+- Check that your coordinates are valid (-90 to 90 for lat, -180 to 180 for lon)
+
+### Rate Limiting
+
+The client includes automatic rate limiting:
+- **Geocoding**: 1.5s delay between calls
+- **Weather API**: 1.25s delay between calls
+- No manual intervention needed
+
+If you see rate limit errors despite built-in delays, wait a few minutes and try again.
+
+### Itinerary Format
+
+**"Error parsing itinerary"**
+- Use format: `date1:location1,date2:location2`
+- Date format: `YYYY-MM-DD`
+- Example: `2024-01-15:Tokyo,2024-01-20:Paris`
+
+## Performance
+
+### Single Location
+- Time: ~5-7 seconds
+- Cost: ~$0.011 per analysis
+- API calls: 1 geocoding (if needed) + 1 weather + 1 LLM
+
+### Multi-Location (3 locations)
+- Time: ~10-12 seconds
+- Cost: ~$0.013 total (~$0.004 per location)
+- API calls: 3 geocoding + 3 weather + **1 LLM** (optimized!)
+
+**Multi-location is more cost-effective per location due to single LLM call optimization.**
+
+## OpenWeather API Documentation
+
+- [One Call API 3.0 Documentation](https://openweathermap.org/api/one-call-3)
+- [API Response Fields](https://openweathermap.org/api/one-call-3#current)
+- [Pricing](https://openweathermap.org/price)
 
 ## License
 
@@ -277,4 +377,4 @@ MIT License - feel free to use and modify for your needs.
 
 ## Disclaimer
 
-This tool is for personal use. Ensure you comply with Facebook's Terms of Service and API usage policies. The actual Facebook Marketplace API endpoints and permissions may vary from this implementation.
+This tool uses the OpenWeather API. Ensure you comply with OpenWeather's Terms of Service and API usage policies. API costs and rate limits apply based on your subscription plan.
