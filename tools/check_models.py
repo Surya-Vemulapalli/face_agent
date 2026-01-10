@@ -1,4 +1,10 @@
 """Test script to list available Google Gemini models."""
+import sys
+from pathlib import Path
+
+# Add parent directory to path to import src modules
+sys.path.insert(0, str(Path(__file__).parent.parent))
+
 
 import os
 from dotenv import load_dotenv

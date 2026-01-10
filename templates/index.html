@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather Agent - AI-Powered Weather Analysis</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🌤️ Weather Agent</h1>
+            <p class="subtitle">AI-Powered Weather Analysis with Travel Advisories</p>
+        </header>
+
+        <!-- API Status -->
+        <div class="api-status">
+            <h3>API Status</h3>
+            <div class="status-grid">
+                <div class="status-item {% if api_keys.openweather %}active{% endif %}">
+                    <span class="status-icon">{% if api_keys.openweather %}✓{% else %}✗{% endif %}</span>
+                    <span>OpenWeather</span>
+                </div>
+                <div class="status-item {% if api_keys.google %}active{% endif %}">
+                    <span class="status-icon">{% if api_keys.google %}✓{% else %}✗{% endif %}</span>
+                    <span>Google Gemini</span>
+                </div>
+                <div class="status-item {% if api_keys.anthropic %}active{% else %}optional{% endif %}">
+                    <span class="status-icon">{% if api_keys.anthropic %}✓{% else %}ℹ{% endif %}</span>
+                    <span>Anthropic Claude</span>
+                </div>
+                <div class="status-item {% if api_keys.openai %}active{% else %}optional{% endif %}">
+                    <span class="status-icon">{% if api_keys.openai %}✓{% else %}ℹ{% endif %}</span>
+                    <span>OpenAI GPT</span>
+                </div>
+                <div class="status-item {% if api_keys.tugo %}active{% else %}optional{% endif %}">
+                    <span class="status-icon">{% if api_keys.tugo %}✓{% else %}ℹ{% endif %}</span>
+                    <span>Travel Advisory</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mode Selection -->
+        <div class="mode-selector">
+            <button class="mode-btn active" data-mode="single">Single Location</button>
+            <button class="mode-btn" data-mode="itinerary">Multi-Location Itinerary</button>
+        </div>
+
+        <!-- Single Location Form -->
+        <div id="single-mode" class="mode-content active">
+            <div class="form-card">
+                <h2>Single Location Analysis</h2>
+                <form id="single-form">
+                    <div class="form-group">
+                        <label for="location">Location</label>
+                        <input type="text" id="location" name="location"
+                               placeholder="e.g., Tokyo, Japan or San Francisco, CA" required>
+                        <small>Enter a city name, or "City, Country" format</small>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="llm-provider">LLM Provider</label>
+                            <select id="llm-provider" name="llm_provider">
+                                <option value="google" {% if api_keys.google %}{% else %}disabled{% endif %}>Google Gemini</option>
+                                <option value="anthropic" {% if api_keys.anthropic %}{% else %}disabled{% endif %}>Anthropic Claude</option>
+                                <option value="openai" {% if api_keys.openai %}{% else %}disabled{% endif %}>OpenAI GPT-4</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="units">Units</label>
+                            <select id="units" name="units">
+                                <option value="metric">Metric (°C, m/s)</option>
+                                <option value="imperial">Imperial (°F, mph)</option>
+                                <option value="standard">Standard (K, m/s)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-primary">Analyze Weather</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Multi-Location Itinerary Form -->
+        <div id="itinerary-mode" class="mode-content">
+            <div class="form-card">
+                <h2>Multi-Location Itinerary</h2>
+                <p class="description">Plan your trip with weather and travel advisories for multiple destinations</p>
+
+                <form id="itinerary-form">
+                    <div id="itinerary-items">
+                        <div class="itinerary-item">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Date</label>
+                                    <input type="date" name="date[]" required>
+                                </div>
+                                <div class="form-group">
+                                    <label>Location</label>
+                                    <input type="text" name="location[]" placeholder="e.g., Tokyo, Japan" required>
+                                </div>
+                                <button type="button" class="btn-remove" onclick="removeItineraryItem(this)">✕</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="button" class="btn-secondary" onclick="addItineraryItem()">+ Add Location</button>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="itinerary-llm">LLM Provider</label>
+                            <select id="itinerary-llm" name="llm_provider">
+                                <option value="google" {% if api_keys.google %}{% else %}disabled{% endif %}>Google Gemini</option>
+                                <option value="anthropic" {% if api_keys.anthropic %}{% else %}disabled{% endif %}>Anthropic Claude</option>
+                                <option value="openai" {% if api_keys.openai %}{% else %}disabled{% endif %}>OpenAI GPT-4</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="itinerary-units">Units</label>
+                            <select id="itinerary-units" name="units">
+                                <option value="metric">Metric (°C, m/s)</option>
+                                <option value="imperial">Imperial (°F, mph)</option>
+                                <option value="standard">Standard (K, m/s)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-primary">Analyze Itinerary</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Loading Indicator -->
+        <div id="loading" class="loading" style="display: none;">
+            <div class="spinner"></div>
+            <p>Analyzing weather data...</p>
+        </div>
+
+        <!-- Results -->
+        <div id="results" class="results" style="display: none;">
+            <div class="results-header">
+                <h2>Analysis Results</h2>
+                <button class="btn-secondary" onclick="clearResults()">Clear</button>
+            </div>
+            <div id="results-content" class="results-content"></div>
+        </div>
+
+        <!-- Error Display -->
+        <div id="error" class="error" style="display: none;">
+            <div class="error-content">
+                <h3>⚠️ Error</h3>
+                <p id="error-message"></p>
+                <button class="btn-secondary" onclick="clearError()">Dismiss</button>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p>Powered by OpenWeather, Google Gemini, and TuGo Travel Advisory</p>
+        <p>Built with Python Flask • <a href="https://github.com/anthropics/claude-code" target="_blank">Claude Code</a></p>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

@@ -2,11 +2,11 @@
 
 ## Overview
 
-The Weather Agent is an AI-powered system that takes location input(s), fetches comprehensive weather data, and provides intelligent analysis with personalized recommendations.
+The Weather Agent is an AI-powered system that takes location input(s), fetches comprehensive weather data, retrieves travel safety information, and provides intelligent analysis with personalized recommendations.
 
 **Modes**:
-- **Single Location**: Analyze weather for one location with detailed recommendations
-- **Multi-Location Itinerary** ⭐ NEW: Analyze weather for multiple date-location pairs with consolidated travel advice
+- **Single Location**: Analyze weather for one location with detailed recommendations and travel advisory
+- **Multi-Location Itinerary** ⭐ NEW: Analyze weather for multiple date-location pairs with consolidated travel advice and safety information
 
 ---
 
@@ -50,7 +50,24 @@ The Weather Agent is an AI-powered system that takes location input(s), fetches 
                          │
                          ▼
 ┌─────────────────────────────────────────────────────────────────┐
-│            STEP 3: WEATHER DATA RETRIEVAL                        │
+│          STEP 3: TRAVEL ADVISORY RETRIEVAL (Optional)            │
+│       (src/travel_advisory.py - TravelAdvisoryClient)           │
+│                                                                   │
+│  IF TuGo API key available:                                      │
+│    ┌──────────────────────────────────────────────┐            │
+│    │ TuGo Travel Advisory API Call                │            │
+│    │ Input: "Japan" (from "Tokyo, Japan")         │            │
+│    │ Output: Advisory data (safety, entry, health)│            │
+│    │ Cost: FREE                                     │            │
+│    │ Time: ~1-2 seconds                            │            │
+│    └──────────────────────────────────────────────┘            │
+│                                                                   │
+│  ELSE skip advisory (graceful degradation)                       │
+└────────────────────────┬──────────────────────────────────────────┘
+                         │
+                         ▼
+┌─────────────────────────────────────────────────────────────────┐
+│            STEP 4: WEATHER DATA RETRIEVAL                        │
 │         (src/weather_client.py - OpenWeatherClient)             │
 │                                                                   │
 │  ⚡ SINGLE API CALL to OpenWeather One Call API 3.0             │
@@ -94,7 +111,7 @@ The Weather Agent is an AI-powered system that takes location input(s), fetches 
                          │
                          ▼
 ┌─────────────────────────────────────────────────────────────────┐
-│            STEP 4: DATA EXTRACTION & FORMATTING                  │
+│            STEP 5: DATA EXTRACTION & FORMATTING                  │
 │       (src/weather_agent.py - _extract_weather_summary)         │
 │                                                                   │
 │  Process raw weather data into structured summary:               │
@@ -119,38 +136,47 @@ The Weather Agent is an AI-powered system that takes location input(s), fetches 
 │  │ === WEATHER ALERTS ===                             │         │
 │  │ ⚠️ Dryness Advisory                                │         │
 │  │ Valid: 01/04 10:00 - 01/06 10:00                   │         │
+│  │                                                     │         │
+│  │ === TRAVEL ADVISORY ===                            │         │
+│  │ **Japan**                                          │         │
+│  │ Advisory Level: Exercise normal precautions        │         │
+│  │ Last updated: 2026-01-04                           │         │
 │  └────────────────────────────────────────────────────┘         │
 │                                                                   │
-│  Output: Formatted text summary ready for LLM                    │
+│  Output: Formatted text summary ready for LLM (weather + advisory)│
 └────────────────────────┬──────────────────────────────────────────┘
                          │
                          ▼
 ┌─────────────────────────────────────────────────────────────────┐
-│              STEP 5: AI ANALYSIS & RECOMMENDATIONS               │
+│              STEP 6: AI ANALYSIS & RECOMMENDATIONS               │
 │           (src/weather_agent.py - _get_llm_analysis)            │
 │                                                                   │
 │  LLM API Call (Google Gemini / Anthropic Claude / OpenAI GPT)   │
 │                                                                   │
 │  System Prompt:                                                  │
 │  ┌──────────────────────────────────────────────────┐          │
-│  │ "You are a weather analyst. Analyze the weather  │          │
-│  │ data and provide:                                 │          │
+│  │ "You are a weather and travel analyst. Analyze   │          │
+│  │ the weather data and travel advisory and provide: │          │
 │  │  1. Temperature Summary                           │          │
 │  │  2. Inclement Weather & Alerts                    │          │
-│  │  3. Precautions & Recommendations                 │          │
-│  │  4. Week Outlook"                                 │          │
+│  │  3. Travel Advisory (if available)                │          │
+│  │  4. Precautions & Recommendations                 │          │
+│  │  5. Week Outlook"                                 │          │
 │  └──────────────────────────────────────────────────┘          │
 │                                                                   │
 │  User Prompt:                                                    │
 │  ┌──────────────────────────────────────────────────┐          │
 │  │ "Analyze this weather data for Tokyo, Japan:     │          │
-│  │  [Full weather summary from Step 4]"             │          │
+│  │  [Full weather summary from Step 5]              │          │
+│  │  [Travel advisory data if available]"            │          │
 │  └──────────────────────────────────────────────────┘          │
 │                                                                   │
 │  LLM Processing:                                                 │
 │    • Analyzes temperature patterns                               │
 │    • Identifies severe weather                                   │
 │    • Assesses risks and hazards                                  │
+│    • Incorporates travel safety information                      │
+│    • Considers entry requirements and health advisories          │
 │    • Generates contextual recommendations                        │
 │    • Creates weekly outlook                                      │
 │                                                                   │
@@ -160,7 +186,7 @@ The Weather Agent is an AI-powered system that takes location input(s), fetches 
                          │
                          ▼
 ┌─────────────────────────────────────────────────────────────────┐
-│                  STEP 6: FORMAT OUTPUT                           │
+│                  STEP 7: FORMAT OUTPUT                           │
 │              (src/weather_agent.py)                              │
 │                                                                   │
 │  LLM returns structured analysis:                                │
@@ -176,6 +202,13 @@ The Weather Agent is an AI-powered system that takes location input(s), fetches 
 │  │ • Light rain expected Friday (41% chance)       │            │
 │  │ • Heavy rain Saturday (92% chance)              │            │
 │  │                                                 │            │
+│  │ ## 🌍 Travel Advisory                          │            │
+│  │ **Japan**                                       │            │
+│  │ Advisory Level: Exercise normal precautions     │            │
+│  │ Japan is generally very safe. Entry requires    │            │
+│  │ valid passport. No specific vaccinations needed.│            │
+│  │ *Last updated: 2026-01-04*                     │            │
+│  │                                                 │            │
 │  │ ## 🛡️ Precautions & Recommendations            │            │
 │  │ Clothing:                                       │            │
 │  │ • Wear warm layers (coat, hat, gloves)          │            │
@@ -189,6 +222,11 @@ The Weather Agent is an AI-powered system that takes location input(s), fetches 
 │  │ • Fire safety precautions (dryness)             │            │
 │  │ • Drive carefully in rain (Fri-Sat)             │            │
 │  │                                                 │            │
+│  │ Travel:                                         │            │
+│  │ • Ensure passport is valid                      │            │
+│  │ • No special entry requirements                 │            │
+│  │ • Country is very safe for travelers            │            │
+│  │                                                 │            │
 │  │ ## 📅 Week Outlook                             │            │
 │  │ Cold and dry early week, rain arrives Friday    │            │
 │  │ Weekend will be wet. Clear and dry next week.   │            │
@@ -197,7 +235,7 @@ The Weather Agent is an AI-powered system that takes location input(s), fetches 
                          │
                          ▼
 ┌─────────────────────────────────────────────────────────────────┐
-│                   STEP 7: DISPLAY TO USER                        │
+│                   STEP 8: DISPLAY TO USER                        │
 │                      (main.py)                                   │
 │                                                                   │
 │  Print formatted analysis to console                             │
@@ -456,11 +494,12 @@ LLM: google
 | Step | API | Purpose | Cost | Time |
 |------|-----|---------|------|------|
 | 2 | OpenStreetMap Nominatim | Geocoding | FREE | 1-2s |
-| 3 | OpenWeather One Call 3.0 | Weather data | ~$0.001 | 1-2s |
-| 5 | Google Gemini / Claude / GPT | AI analysis | ~$0.01 | 2-3s |
+| 3 | TuGo Travel Advisory | Travel safety info | FREE | 1-2s |
+| 4 | OpenWeather One Call 3.0 | Weather data | ~$0.001 | 1-2s |
+| 6 | Google Gemini / Claude / GPT | AI analysis | ~$0.01 | 2-3s |
 
-**Total Time**: ~5-7 seconds
-**Total Cost**: ~$0.02 per analysis
+**Total Time**: ~6-9 seconds (with travel advisory)
+**Total Cost**: ~$0.011 per analysis
 
 ---
 
@@ -477,9 +516,11 @@ Location Name → [GeocodingService] → Coordinates
     ↓
 Coordinates → [OpenWeatherClient] → Raw Weather Data
     ↓
+Coordinates → [TravelAdvisoryClient] → Travel Advisory Data
+    ↓
 [WeatherAgent._extract_weather_summary()]
     ↓
-Weather Summary → [LLM via ChatOpenAI/ChatAnthropic/ChatGoogleGenerativeAI]
+Weather + Advisory Summary → [LLM via ChatOpenAI/ChatAnthropic/ChatGoogleGenerativeAI]
     ↓
 AI Analysis
     ↓
@@ -499,6 +540,8 @@ User Input
     ↓ Valid
 [Geocode Location] → Failed? → Show error, exit
     ↓ Success
+[Fetch Travel Advisory] → Failed? → Log warning, continue
+    ↓ Success or Skip
 [Fetch Weather] → Failed? → Retry 3x → Still failed? → Show raw data
     ↓ Success
 [LLM Analysis] → Failed? → Show raw weather summary
@@ -546,17 +589,19 @@ python main.py --location "Tokyo, Japan" --units metric
 [0.1s] Initialize WeatherAgent with Google Gemini
 [0.2s] Geocode "Tokyo, Japan" via OpenStreetMap
 [1.5s] Received coordinates: (35.6769, 139.7639)
-[1.6s] Fetch weather from OpenWeather API
-[3.0s] Received weather data (current, hourly, daily, alerts)
-[3.1s] Extract and format weather summary
-[3.2s] Send to Google Gemini for analysis
-[5.5s] Received AI analysis
-[5.6s] Display formatted analysis to user
-[5.7s] COMPLETE
+[1.6s] Fetch travel advisory from TuGo API
+[2.8s] Received advisory data (Japan - Level 0)
+[2.9s] Fetch weather from OpenWeather API
+[4.3s] Received weather data (current, hourly, daily, alerts)
+[4.4s] Extract and format weather + advisory summary
+[4.5s] Send to Google Gemini for analysis
+[7.0s] Received AI analysis
+[7.1s] Display formatted analysis to user
+[7.2s] COMPLETE
 ```
 
-**Total Time**: ~5.7 seconds
-**API Calls**: 3 (OpenStreetMap, OpenWeather, Gemini)
+**Total Time**: ~7.2 seconds
+**API Calls**: 4 (OpenStreetMap, TuGo, OpenWeather, Gemini)
 **Total Cost**: ~$0.011
 
 ---
@@ -583,6 +628,12 @@ src/
 │   ├── get_forecast()                  [Hourly/daily only]
 │   └── _make_request()                 [HTTP with retry]
 │
+├── travel_advisory.py (TravelAdvisoryClient)
+│   ├── get_advisory()                  [Get advisory for location]
+│   ├── get_advisory_batch()            [Batch with rate limiting]
+│   ├── format_advisory_summary()       [Format for display]
+│   └── _enforce_rate_limit()           [0.5s delay enforcer]
+│
 └── geocoding.py (GeocodingService)
     ├── geocode()                       [Name → Coordinates]
     ├── reverse_geocode()               [Coordinates → Name]
@@ -602,9 +653,9 @@ The Weather Agent workflow is designed to be:
 5. **Fast**: Complete analysis in 5-7 seconds
 6. **Global**: Works for any location worldwide
 
-**Total APIs**: 3 (OpenStreetMap, OpenWeather, LLM)
-**Total Time**: ~5-7 seconds
-**Total Cost**: ~$0.02 per analysis
+**Total APIs**: 4 (OpenStreetMap, TuGo, OpenWeather, LLM)
+**Total Time**: ~6-9 seconds (with travel advisory)
+**Total Cost**: ~$0.011 per analysis
 
 ---
 

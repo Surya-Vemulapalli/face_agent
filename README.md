@@ -140,13 +140,16 @@ python main.py --itinerary "2026-01-10:London,2026-01-15:Rome" --units metric --
 ### Test the Setup
 ```bash
 # Test API connections and rate limiting
-python test_multi_location.py
+python tests/test_multi_location.py
 
 # Test basic weather API
-python test_weather_api.py
+python tests/test_weather_api.py
 
 # Test travel advisory API (optional - requires TUGO_API_KEY)
-python test_travel_advisory.py
+python tests/test_travel_advisory.py
+
+# Test comprehensive edge cases
+python tests/test_edge_cases.py
 ```
 
 ## Command-Line Options
@@ -283,9 +286,6 @@ forecast:
 ```
 .
 ├── main.py                       # Entry point
-├── test_weather_api.py           # Weather API test
-├── test_multi_location.py        # Multi-location test suite
-├── test_travel_advisory.py       # Travel advisory API test
 ├── config.yaml                   # Configuration file
 ├── requirements.txt              # Python dependencies
 ├── .env.example                  # Environment variables template
@@ -293,12 +293,21 @@ forecast:
 ├── MULTI_LOCATION_USAGE.md       # Detailed multi-location guide
 ├── IMPLEMENTATION_SUMMARY.md     # Technical implementation details
 ├── AGENT_WORKFLOW.md             # Agent workflow documentation
-└── src/
-    ├── __init__.py
-    ├── weather_client.py         # OpenWeather API client (with rate limiting)
-    ├── weather_agent.py          # LLM-powered weather agent
-    ├── geocoding.py              # OpenStreetMap geocoding (with rate limiting)
-    └── travel_advisory.py        # TuGo Travel Advisory API client (with rate limiting)
+├── TRAVEL_ADVISORY_INTEGRATION.md # Travel advisory feature documentation
+├── LINKEDIN_POST.md              # LinkedIn post about the project
+├── src/
+│   ├── __init__.py
+│   ├── weather_client.py         # OpenWeather API client (with rate limiting)
+│   ├── weather_agent.py          # LLM-powered weather agent
+│   ├── geocoding.py              # OpenStreetMap geocoding (with rate limiting)
+│   └── travel_advisory.py        # TuGo Travel Advisory API client (with rate limiting)
+└── tests/
+    ├── test_weather_api.py       # Weather API test
+    ├── test_multi_location.py    # Multi-location test suite
+    ├── test_travel_advisory.py   # Travel advisory API test
+    ├── test_edge_cases.py        # Comprehensive edge case tests
+    ├── test_geocoding.py         # Geocoding service tests
+    └── test_setup.py             # Initial setup validation
 ```
 
 ## Documentation

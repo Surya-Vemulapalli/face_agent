@@ -1,4 +1,10 @@
 """Test script for geocoding functionality."""
+import sys
+from pathlib import Path
+
+# Add parent directory to path to import src modules
+sys.path.insert(0, str(Path(__file__).parent.parent))
+
 
 from src.geocoding import GeocodingService
 

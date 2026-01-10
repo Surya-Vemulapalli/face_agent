@@ -1,6 +1,12 @@
 """Test script for OpenWeather API integration."""
 
 import os
+import sys
+from pathlib import Path
+
+# Add parent directory to path to import src modules
+sys.path.insert(0, str(Path(__file__).parent.parent))
+
 from dotenv import load_dotenv
 from src.weather_client import OpenWeatherClient
 
