@@ -276,7 +276,7 @@ No specific vaccinations are required for travel from most countries...
 echo "TUGO_API_KEY=your_key_here" >> .env
 
 # 2. Test the travel advisory client
-python test_travel_advisory.py
+python tests/test_travel_advisory.py
 
 # 3. Test single location with advisory
 python main.py --location "Tokyo, Japan"

@@ -9,6 +9,7 @@ The Weather Agent now supports analyzing weather for multiple dates and location
 ### 1. **Rate Limiting**
 - **OpenStreetMap Geocoding**: 1.5 seconds between each API call
 - **OpenWeather API**: 1.25 seconds between each API call
+- **TuGo Travel Advisory**: 0.5 seconds between each API call
 
 ### 2. **Optimized LLM Usage**
 - **Single LLM call** for all locations (minimizes cost)
@@ -22,6 +23,7 @@ Each entry includes:
 - Current weather conditions
 - 7-day forecast
 - Weather alerts (if any)
+- Travel advisory information (safety level, warnings, entry requirements)
 
 ---
 
@@ -81,11 +83,13 @@ python main.py --itinerary "2026-01-10:Tokyo,Japan,2026-01-15:London,UK,2026-01-
 Mode: Multi-location itinerary (3 locations)
 Units: metric
 LLM: google
+Travel advisory: enabled
 ================================================================================
 
 📍 Processing itinerary...
    Geocoding 3 locations (1.5s delay between each)...
    Fetching weather data (1.25s delay between each)...
+   Fetching travel advisories (0.5s delay between each)...
 🤖 Analyzing with AI...
 
 ## 📍 Weather by Destination
@@ -139,12 +143,14 @@ For an itinerary with **3 locations**:
 |------|-----|-------|------------|------------|
 | 1. Geocoding | OpenStreetMap | 3 | 1.5s delay | ~4.5s |
 | 2. Weather Data | OpenWeather | 3 | 1.25s delay | ~3.75s |
-| 3. AI Analysis | LLM (Google/Anthropic/OpenAI) | **1** | None | ~2-3s |
+| 3. Travel Advisories | TuGo | 3 | 0.5s delay | ~1.5s |
+| 4. AI Analysis | LLM (Google/Anthropic/OpenAI) | **1** | None | ~2-3s |
 
-**Total Time**: ~10-12 seconds for 3 locations
+**Total Time**: ~12-14 seconds for 3 locations
 **Total Cost**:
 - OpenStreetMap: FREE
 - OpenWeather: ~$0.003 (3 calls × $0.001)
+- TuGo Travel Advisory: FREE
 - LLM: ~$0.01 (1 call)
 - **Total**: ~$0.013
 
@@ -162,11 +168,17 @@ For an itinerary with **3 locations**:
    - Prevents hitting API rate limits
    - Ensures stable performance across requests
 
+3. **TuGo Travel Advisory (0.5s delay)**:
+   - Best practice for API usage
+   - Prevents server overload
+   - Ensures reliable data retrieval
+
 ### How It Works
 
 The delays are automatically enforced:
 - [geocoding.py:26-36](src/geocoding.py#L26-L36) - Geocoding rate limiter
 - [weather_client.py:37-47](src/weather_client.py#L37-L47) - Weather API rate limiter
+- [travel_advisory.py:102-112](src/travel_advisory.py#L102-L112) - Travel advisory rate limiter
 
 ---
 
@@ -207,8 +219,9 @@ python main.py --itinerary "2024-01-15:Tokyo,2024-01-20:Paris,2024-01-25:New Yor
 ```
 - 3 geocoding calls (with delays)
 - 3 weather calls (with delays)
+- 3 travel advisory calls (with delays)
 - **1 LLM call** (optimized)
-- Time: ~10-12 seconds
+- Time: ~12-14 seconds
 - Cost: ~$0.013
 
 **Per-location cost is LOWER in multi-location mode due to single LLM call!**
@@ -288,15 +301,23 @@ python main.py --itinerary "..." --units standard
    - Added `_enforce_rate_limit()` method (1.25s delay)
    - Automatic rate limiting on all API calls
 
-3. **[src/weather_agent.py](src/weather_agent.py)**:
+3. **[src/travel_advisory.py](src/travel_advisory.py)**:
+   - Complete TuGo API client implementation
+   - Rate limiting with 0.5s delay
+   - Country code mapping for 70+ countries
+   - Batch processing with `get_advisory_batch()`
+
+4. **[src/weather_agent.py](src/weather_agent.py)**:
    - New `analyze_weather_itinerary()` method
    - New `_extract_itinerary_summary()` for formatting multiple locations
    - New `_get_itinerary_llm_analysis()` with optimized prompt
+   - Integrated travel advisory data into analysis
    - Single LLM call for all locations
 
-4. **[main.py](main.py)**:
+5. **[main.py](main.py)**:
    - Added `--itinerary` argument
    - Parsing logic for date-location pairs
+   - TuGo API key validation
    - Route to multi-location analysis
 
 ### Workflow
@@ -310,7 +331,9 @@ Geocode all locations (1.5s delays)
     ↓
 Fetch weather for all locations (1.25s delays)
     ↓
-Format combined summary
+Fetch travel advisories for all locations (0.5s delays)
+    ↓
+Format combined summary (weather + advisories)
     ↓
 Single LLM call
     ↓
@@ -340,11 +363,13 @@ Display comprehensive analysis
 ## Summary
 
 The multi-location feature provides:
-- ✅ Automatic rate limiting for API calls
+- ✅ Automatic rate limiting for all API calls
 - ✅ Single optimized LLM call (minimizes cost)
 - ✅ Comprehensive travel weather analysis
 - ✅ Date-specific recommendations
+- ✅ Travel safety information for 225+ countries
+- ✅ Entry requirements and health advisories
 - ✅ Consolidated packing advice
 - ✅ Full backward compatibility
 
-Total enhancement: **Analyze 3+ locations for less cost per location than single-location mode!**
+Total enhancement: **Analyze 3+ locations with weather + travel advisories for less cost per location than single-location mode!**
